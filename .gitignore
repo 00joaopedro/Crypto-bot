@@ -58,3 +58,7 @@ coverage/
 .capital-100-cache/
 .capital-100-results/
 .capital-100-reproduction/
+
+.momentum-100-source/
+.momentum-100-results/
+.momentum-100-reproduction/

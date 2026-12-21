@@ -4,7 +4,8 @@ import { REGIME_CANDLE_MS } from "./btc-regime.js";
 
 export const OKX_HISTORY_ENDPOINT = "/api/v5/market/history-candles";
 
-type FetchPage = (request: { instId: string; bar: "15m" | "1H"; after: string; limit: string }) => Promise<unknown>;
+type HistoryBar = "15m" | "1H" | "1Dutc";
+type FetchPage<B extends HistoryBar> = (request: { instId: string; bar: B; after: string; limit: string }) => Promise<unknown>;
 
 export class MissingConfirmedCandleError extends Error {
   constructor(readonly timestamp:number,readonly duration:number) {
@@ -18,15 +19,15 @@ function numberFromOkx(value: unknown): number {
 }
 
 /** Collect exactly the closed Spot candles in [start, end), oldest first. */
-export async function collectOkxSpotHistory(
-  fetchPage: FetchPage,
+async function collectHistory<B extends HistoryBar>(
+  fetchPage: FetchPage<B>,
   instId: string,
   start: number,
   end: number,
-  now = Date.now(),
-  bar: "15m" | "1H" = "15m",
+  now: number,
+  bar: B,
 ): Promise<Candle[]> {
-  const duration = bar === "1H" ? 3600000 : REGIME_CANDLE_MS;
+  const duration = bar === "1Dutc" ? 86400000 : bar === "1H" ? 3600000 : REGIME_CANDLE_MS;
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start >= end ||
       start % duration !== 0 || end % duration !== 0 || end > now) {
     throw new Error("Invalid OKX history window. Use completed, aligned candle intervals.");
@@ -78,4 +79,13 @@ export async function collectOkxSpotHistory(
     ordered.push(candle);
   }
   return ordered;
+}
+
+/** Preserve the existing intraday collector contract for runtime callers. */
+export function collectOkxSpotHistory(fetchPage:FetchPage<"15m"|"1H">,instId:string,start:number,end:number,now=Date.now(),bar:"15m"|"1H"="15m"){
+  return collectHistory(fetchPage,instId,start,end,now,bar);
+}
+/** UTC daily research only; same validation and pagination as intraday. */
+export function collectOkxDailyHistory(fetchPage:FetchPage<"1Dutc">,instId:string,start:number,end:number,now=Date.now()){
+  return collectHistory(fetchPage,instId,start,end,now,"1Dutc");
 }
