@@ -1,0 +1,19 @@
+{
+  "protocol": "capital-100-controlled-reopening-v1",
+  "baseCommit": "efc52c98b7d70832a22fba7e911fc856b6901bb5",
+  "universe": ["BTC/USDT", "ETH/USDT", "SOL/USDT"],
+  "window": {"evaluationStartUtc":"2026-05-26T00:00:00Z","endExclusiveUtc":"2026-11-22T00:00:00Z","days":180,"warmupHours":1000},
+  "source": {"hoursSha256":"2448736721b5c165f789d13737cc07d675fd79d4c76afae018e059e4f8fc8310","swingMinutesSha256":"4c695f9124867de1b22812f48da66162620de03326dc2cc086b84bd98f126bfe","breakoutMinutesSha256":"c8256d448774fcecf23dbbfd85e18843017fd0e84c28f93036430723128a785f"},
+  "capitalArms": [{"bankUsdt":17,"lotCeilingUsdt":10},{"bankUsdt":100,"lotCeilingUsdt":10},{"bankUsdt":100,"lotCeilingUsdt":40}],
+  "capitalOnlyPolicy": "Same absolute ceiling, one pending/filled slot, same signals, percentage risk limits, data and execution assumptions. 100 USDT changes available equity only; effective sizing may differ and the original ceiling may bind. The third arm changes the ceiling only after the capital control; it still uses the original percent exposure caps. No additional slots or wider universe.",
+  "riskLimits": {"riskPerTrade":0.01,"maxExposure":0.25,"maxAltExposure":0.1,"maxSymbolExposure":0.15},
+  "hypotheses": ["swing-v2","breakout-v2","daily-continuation"],
+  "dailyContinuation": {
+    "bankUsdt":100,"lotCeilingUsdt":40,
+    "rule": "Complete UTC daily bars only, >=25 closed days. Last daily close above EMA20, EMA20 strictly rising over last3 increments. Closed 4h close strictly above prior12-bar high, positive body >=0.5 prior ATR14, volume >=1.2 prior20 mean. False-to-true transition. Entry=floorTick(prior12 high*1.0015); stop=floorTick(min(prior3 plus signal bar low -0.25 current ATR14, entry-1.2 current ATR14)). Reject invalid levels. Reuse frozen breakout execution (4h maker validity, 3R net target, protect at1.2R, trail at2R, taker stops, >=2% gross target).",
+    "scope": "One predeclared new hypothesis on already consulted development history, not a third version of the archived compression/pullback experiments. No parameter search."
+  },
+  "criteria": {"minClosedEach":30,"standardPfStrictlyAbove":1.30,"adversePfAtLeast":1,"maxDrawdownPercent":8,"positiveBlocksEach":2,"positiveWithoutTop3":true},
+  "minuteBudgetNewWindows":500,
+  "policy": "Preserve both archived documents and frozen source hashes. Only confirmed public event minutes may augment separate caches; no overwrite/recollection of frozen hours/minutes. Missing evidence blocks approval. Do not read reserved holdout. No strategy promotion, paid AI, private API, orders, deposit or deployment. Larger history, wider universe, multi-position and limits changes deferred rather than combined with the capital-only control."
+}

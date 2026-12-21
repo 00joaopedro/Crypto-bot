@@ -53,3 +53,8 @@ coverage/
 .breakout-v2-reproduction/
 .breakout-v2-hour-artifact/
 .breakout-v2-frozen-artifact/
+
+.capital-100-source/
+.capital-100-cache/
+.capital-100-results/
+.capital-100-reproduction/

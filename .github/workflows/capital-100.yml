@@ -1,0 +1,68 @@
+name: Capital 100 USDT controlled replay
+on:
+  pull_request:
+    paths:
+      - 'src/capital-100-*.ts'
+      - 'src/daily-continuation-signals.ts'
+      - 'src/research-capital.ts'
+      - 'examples/capital-100.plan.json'
+      - 'tests/capital-100.test.ts'
+      - 'docs/capital-100*'
+      - '.github/workflows/capital-100.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: capital-100-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 46175882160
+          name: swing-v2-research
+          path: .capital-100-source/swing
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 46180273417
+          name: breakout-v2-research
+          path: .capital-100-source/breakout
+      - name: Restore frozen evidence
+        run: |
+          cp .capital-100-source/swing/.swing-v2-data/development-hours.json .capital-100-source/development-hours.json
+          cp .capital-100-source/swing/.swing-v2-data/development-minutes.json .capital-100-source/swing-minutes.json
+          cp .capital-100-source/breakout/.breakout-v2-data/development-minutes.json .capital-100-source/breakout-minutes.json
+      - uses: actions/cache@v4
+        with:
+          path: .capital-100-cache
+          key: capital-100-v1-${{ hashFiles('examples/capital-100.plan.json') }}
+      - name: Compare original controls and daily candidate
+        run: node dist/capital-100-cli.js --collect .capital-100-source .capital-100-cache .capital-100-results
+      - name: Verify deterministic offline replay
+        run: |
+          node dist/capital-100-cli.js --replay .capital-100-source .capital-100-cache .capital-100-reproduction
+          diff -u .capital-100-results/summary.json .capital-100-reproduction/summary.json
+          diff -u .capital-100-results/ledgers.json .capital-100-reproduction/ledgers.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capital-100-research
+          path: |
+            .capital-100-cache/
+            .capital-100-results/
+          include-hidden-files: true
+          retention-days: 90
+          if-no-files-found: error
