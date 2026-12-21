@@ -32,12 +32,27 @@ jobs:
           run-id: 50849378379
           name: rotation-100-research
           path: .adaptive-100-prior
-      - uses: actions/cache@v4
+      - uses: actions/download-artifact@v4
         with:
-          path: .adaptive-100-source
-          key: adaptive-100-v1-${{ hashFiles('examples/adaptive-100.plan.json') }}
-      - name: Collect fixed additional development pairs and replay
-        run: node dist/adaptive-100-cli.js --collect .adaptive-100-prior/.rotation-100-source/extended-daily.json .adaptive-100-prior/.rotation-100-results/ledgers.json .adaptive-100-source .adaptive-100-results
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 50860239653
+          name: adaptive-100-research
+          path: .adaptive-100-frozen
+      - name: Verify and restore frozen expanded source
+        run: |
+          mkdir -p .adaptive-100-source
+          cp .adaptive-100-frozen/.adaptive-100-source/expanded-daily.json .adaptive-100-source/expanded-daily.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {semanticHash} from './dist/cost-experiments.js';
+          if(semanticHash(JSON.parse(fs.readFileSync('.adaptive-100-source/expanded-daily.json','utf8')))!=='e8ecd6336db03d86d48a4ee9b7757521e3ec229f4ad3ed6963d1139a7831b137')throw Error('Frozen expanded source changed');
+          JS
+      - name: Replay pinned source without collecting
+        run: |
+          node dist/adaptive-100-cli.js --replay .adaptive-100-prior/.rotation-100-source/extended-daily.json .adaptive-100-prior/.rotation-100-results/ledgers.json .adaptive-100-source .adaptive-100-results
+          diff -u .adaptive-100-frozen/.adaptive-100-results/summary.json .adaptive-100-results/summary.json
+          diff -u .adaptive-100-frozen/.adaptive-100-results/ledgers.json .adaptive-100-results/ledgers.json
       - name: Verify offline replay
         run: |
           node dist/adaptive-100-cli.js --replay .adaptive-100-prior/.rotation-100-source/extended-daily.json .adaptive-100-prior/.rotation-100-results/ledgers.json .adaptive-100-source .adaptive-100-reproduction
