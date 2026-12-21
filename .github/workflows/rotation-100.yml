@@ -30,12 +30,28 @@ jobs:
           run-id: 50840013868
           name: momentum-100-research
           path: .rotation-100-original
-      - uses: actions/cache@v4
+      - uses: actions/download-artifact@v4
         with:
-          path: .rotation-100-source
-          key: rotation-100-v1-${{ hashFiles('examples/rotation-100.plan.json') }}
-      - name: Frozen comparison on old and extended development history
-        run: node dist/rotation-100-cli.js --collect .rotation-100-original/.momentum-100-source/development-daily.json .rotation-100-source .rotation-100-results
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 50849378379
+          name: rotation-100-research
+          path: .rotation-100-frozen
+      - name: Verify and restore frozen extension
+        run: |
+          mkdir -p .rotation-100-source
+          cp .rotation-100-frozen/.rotation-100-source/extended-daily.json .rotation-100-source/extended-daily.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import { semanticHash } from './dist/cost-experiments.js';
+          const source = JSON.parse(fs.readFileSync('.rotation-100-source/extended-daily.json', 'utf8'));
+          if (semanticHash(source) !== 'b17c3a07fa8fba6e0078b725fb6c2bcc058e0c039e4dc98c88e2de8d35c7c9bf') throw Error('Frozen extension changed');
+          JS
+      - name: Replay pinned extension without new data
+        run: |
+          node dist/rotation-100-cli.js --replay .rotation-100-original/.momentum-100-source/development-daily.json .rotation-100-source .rotation-100-results
+          diff -u .rotation-100-frozen/.rotation-100-results/summary.json .rotation-100-results/summary.json
+          diff -u .rotation-100-frozen/.rotation-100-results/ledgers.json .rotation-100-results/ledgers.json
       - name: Replay fully offline and compare all outputs
         run: |
           node dist/rotation-100-cli.js --replay .rotation-100-original/.momentum-100-source/development-daily.json .rotation-100-source .rotation-100-reproduction
