@@ -68,3 +68,7 @@ coverage/
 .rotation-100-reproduction/
 
 .capital-100-final-results/
+
+.adaptive-100-source/
+.adaptive-100-results/
+.adaptive-100-reproduction/

@@ -4,7 +4,7 @@ import {tradeProfitConcentration} from './backtest-performance.js';
 import {DAY,type DailyData} from './momentum-100-data.js';
 import {features,entryPrice,exitPrice,buyInventory,sellInventory,drawdown,mean,type DailyCost,type DailyCapital} from './momentum-100-replay.js';
 export type Variant={name:string;intervalDays:number;slots:number;ranking:'r60'|'mixed';marketFilter:boolean;volBudget:number};
-type Rank={symbol:string;score:number;feature:ReturnType<typeof features>};
+export type Rank={symbol:string;score:number;feature:ReturnType<typeof features>};
 type Held=NonNullable<ReturnType<typeof buyInventory>>&{symbol:string;stop:number;entryTimestamp:number;initialRiskUsdt:number};
 type Trade={symbol:string;entryTimestamp:number;exitTimestamp:number;entryPrice:number;exitPrice:number;entryNotionalUsdt:number;netPnlUsdt:number;feesUsdt:number;reason:string;stop:number;dustQuantity:number};
 export function rebalanceDate(date:number,interval:number){return (date-Date.UTC(2024,0,1))%(interval*DAY)===0;}
@@ -27,7 +27,9 @@ function metrics(trades:Trade[]){
  const wins=trades.filter(t=>t.netPnlUsdt>0),positive=wins.reduce((s,t)=>s+t.netPnlUsdt,0),negative=-trades.filter(t=>t.netPnlUsdt<0).reduce((s,t)=>s+t.netPnlUsdt,0),net=positive-negative;
  return {closedTrades:trades.length,realizedPnlUsdt:net,profitFactor:negative>0?positive/negative:null,profitFactorKind:negative>0?'finite':positive>0?'unbounded':'undefined',expectancyUsdt:trades.length?net/trades.length:null,winRatePercent:trades.length?100*wins.length/trades.length:null,...tradeProfitConcentration(trades.map(t=>t.netPnlUsdt),positive,net)};
 }
-export function replayRotation(data:DailyData,capital:DailyCapital,c:DailyCost,v:Variant){
+/** Optional offline selector: receives only index of last completed day. Legacy default is unchanged. */
+export type RotationSelector=(ranks:Rank[],incumbents:string[],closedIndex:number)=>string[];
+export function replayRotation(data:DailyData,capital:DailyCapital,c:DailyCost,v:Variant,selector?:RotationSelector){
  const warm=data.window.warmupDays,n=data.instruments[0]!.days.length,bySymbol=new Map(data.instruments.map(d=>[d.symbol,d])),btc=bySymbol.get('BTC/USDT')!;
  const held=new Map<string,Held>(),trades:Trade[]=[],orders:Held[]=[],marks:number[]=[],rejects:Record<string,number>={};
  let cash=capital.bankUsdt,equity=cash,peak=cash,halted=false,fees=0,investedDays=0,maxConcurrent=0,maxEntryRiskRate=0;
@@ -41,7 +43,8 @@ export function replayRotation(data:DailyData,capital:DailyCapital,c:DailyCost,v
   if((peak-equity)/peak>=capital.maxDrawdownHalt)halted=true;
   const ranks=data.instruments.map(d=>{const f=features(d.days,i-1);return {symbol:d.symbol,feature:f,score:v.ranking==='mixed'?(f.return20+f.return60)/2:f.return60};});
   const bf=ranks.find(r=>r.symbol==='BTC/USDT')!.feature,marketOK=!v.marketFilter||(bf.return60>0&&bf.price>mean(btc.days.slice(i-100,i).map(b=>b.close)));
-  const wanted=rotationSelection(ranks,[...held.keys()],v.slots,scheduled,marketOK);
+  const wanted=selector&&scheduled?selector(ranks,[...held.keys()],i-1):rotationSelection(ranks,[...held.keys()],v.slots,scheduled,marketOK);
+  if(wanted.length>v.slots||new Set(wanted).size!==wanted.length||wanted.some(s=>!bySymbol.has(s)))throw Error('Invalid rotation selection');
   for(const p of [...held.values()]){
    const bar=bySymbol.get(p.symbol)!.days[i]!;
    if(bar.open<=p.stop)sell(p,bar.open,date,'STOP_GAP');
