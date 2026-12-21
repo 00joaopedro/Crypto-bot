@@ -1,0 +1,20 @@
+{
+  "protocol":"rotation-100-bounded-refinement-2.1",
+  "parentCommit":"2cdedc12b62fd16c74018bb7d01e90a5a0168476",
+  "priorSourceSha256":"c74f528c4a4f5396ec9b7e1ca639a7595a57cead046031b226efac7b41228000",
+  "priorPlanSha256":"ae6875062414c2684a88a4f9259ea5c85d133a7dff8ef336d2f4a090eeb7fd90",
+  "extended":{"startUtc":"2022-01-01T00:00:00Z","endExclusiveUtc":"2025-07-01T00:00:00Z","warmupDays":121},
+  "dataPolicy":"Collect only prefix before first archived candle, preserve all 668 archived bars per instrument byte-identically, reuse ten fixed instruments and prior rules; no account API. If prefix missing fail closed, no reduced dates/universe. Daily UTC confirmed candles. Existing reserved 2025-07-01 through 2026-01-01 exclusive remains unopened. Extended and prior windows overlap and are development only, not independent.",
+  "variants":[
+    {"name":"reference","intervalDays":7,"slots":1,"ranking":"r60","marketFilter":false,"volBudget":0.005},
+    {"name":"frequency-3d","intervalDays":3,"slots":1,"ranking":"r60","marketFilter":false,"volBudget":0.005},
+    {"name":"frequency-14d","intervalDays":14,"slots":1,"ranking":"r60","marketFilter":false,"volBudget":0.005},
+    {"name":"two-slots","intervalDays":7,"slots":2,"ranking":"r60","marketFilter":false,"volBudget":0.005},
+    {"name":"mixed-20-60","intervalDays":7,"slots":1,"ranking":"mixed","marketFilter":false,"volBudget":0.005},
+    {"name":"btc-regime","intervalDays":7,"slots":1,"ranking":"r60","marketFilter":true,"volBudget":0.005},
+    {"name":"vol-budget-075","intervalDays":7,"slots":1,"ranking":"r60","marketFilter":false,"volBudget":0.0075}
+  ],
+  "rules":"One-factor changes only, no combinations/parameter search. Rebalance every N days from UTC Monday 2024-01-01 (including earlier dates). Eligibility positive 20d and 60d and nonzero 60d vol. Rank previous closed 60d return or mean(simple 20d,60d). Incumbents keep seat if eligible unless best unowned challenger exceeds weakest incumbent by >0.05 score; no entering same-day freed slots and no buying except rebalance. BTC regime tests last closed BTC above SMA100 and 60d positive; if false at rebalance exit all, no entry. Stop remains existing max(8%,3 ATR14/last close), reject >35%; gap and low exits taker. Daily close liquidation and prior-close 10% drawdown permanent halt unchanged. Two-slot risk per entry and vol budget divided by 2; aggregate open projected initial-stop loss <=1% entry-time equity, total exposure <=25%, per-symbol<=15%, aggregate alt<=10%, each slot alt cap<=5% and symbol cap<=7.5% at entry. Existing holdings marked at current open with costs for entry budget; no forced exposure rebalance. No leverage or paper orders.",
+  "screen":"Use original screenMomentum without relaxing: >=30 closes both costs; PF>1.30 normal, >1 adverse; positive realized and marked net/EV; DD<=10%; >=2 blocks positive on both realized and marked; positive excluding top3; outperform cash and 15-USDT BTC benchmark in both. Additionally prior 547-day reset must have positive realized and marked net in both costs. If multiple eligible choose highest adverse realized net excluding top3 on extended window, tie plan order. No eligible => no execution3. Report all variants, daily marks, ledger, annual blocks, worst symbol, no top3, fees, monthly hosting break-even. Do not choose by single best profit.",
+  "operations":"Research only, no merge, deployments, paid AI, private APIs, real or Demo orders, holdout access, bank deposits or configuration promotion. Only the first collection commit may retrieve public prefix; published results must pin source and replay offline. Quantities/minimums and 7 additional fee rates remain assumptions as in execution 2; no native fills."
+}

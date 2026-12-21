@@ -62,3 +62,7 @@ coverage/
 .momentum-100-source/
 .momentum-100-results/
 .momentum-100-reproduction/
+
+.rotation-100-source/
+.rotation-100-results/
+.rotation-100-reproduction/

@@ -1,0 +1,53 @@
+name: Rotation 100 USDT bounded refinement
+on:
+  pull_request:
+    paths:
+      - 'src/rotation-100-*.ts'
+      - 'tests/rotation-100.test.ts'
+      - 'examples/rotation-100.plan.json'
+      - '.github/workflows/rotation-100.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rotation-100-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 50840013868
+          name: momentum-100-research
+          path: .rotation-100-original
+      - uses: actions/cache@v4
+        with:
+          path: .rotation-100-source
+          key: rotation-100-v1-${{ hashFiles('examples/rotation-100.plan.json') }}
+      - name: Frozen comparison on old and extended development history
+        run: node dist/rotation-100-cli.js --collect .rotation-100-original/.momentum-100-source/development-daily.json .rotation-100-source .rotation-100-results
+      - name: Replay fully offline and compare all outputs
+        run: |
+          node dist/rotation-100-cli.js --replay .rotation-100-original/.momentum-100-source/development-daily.json .rotation-100-source .rotation-100-reproduction
+          diff -u .rotation-100-results/summary.json .rotation-100-reproduction/summary.json
+          diff -u .rotation-100-results/ledgers.json .rotation-100-reproduction/ledgers.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rotation-100-research
+          path: |
+            .rotation-100-source/
+            .rotation-100-results/
+          include-hidden-files: true
+          retention-days: 90
+          if-no-files-found: error
