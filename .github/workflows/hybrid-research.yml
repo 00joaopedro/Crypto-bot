@@ -39,13 +39,33 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .hybrid-data
-          key: hybrid-v1-${{ hashFiles('examples/hybrid-research.plan.json', 'examples/hybrid-collection.study.json') }}
-      - name: Collect frozen closed candles without private credentials
+          key: hybrid-frozen-fb88541a351e706edcc838fffdd42ed9a11ba25ace8d4a883d8090ed6eaadfc4
+      - name: Check the original frozen dataset, never recollect a changed universe
+        id: frozen-hybrid
         run: |
-          if [ ! -f .hybrid-data/source.json ]; then
-            rm -rf .hybrid-data
-            npm run strategy:hybrid-collect -- examples/hybrid-research.plan.json examples/hybrid-collection.study.json .hybrid-data
-          fi
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {shadowDataSchema} from './dist/hybrid-shadow-session.js';
+          import {semanticHash} from './dist/cost-experiments.js';
+          let valid=false;
+          try {
+            valid=semanticHash(shadowDataSchema.parse(JSON.parse(fs.readFileSync('.hybrid-data/normalized-data.json','utf8'))))==='fb88541a351e706edcc838fffdd42ed9a11ba25ace8d4a883d8090ed6eaadfc4' && fs.existsSync('.hybrid-data/source.json');
+          } catch {}
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'valid='+String(valid)+'\n');
+          JS
+      - uses: actions/download-artifact@v4
+        if: steps.frozen-hybrid.outputs.valid != 'true'
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 46180855195
+          name: okx-hybrid-research
+          path: .hybrid-frozen-original
+      - name: Restore pinned hybrid research evidence
+        if: steps.frozen-hybrid.outputs.valid != 'true'
+        run: |
+          rm -rf .hybrid-data
+          cp -R .hybrid-frozen-original/.hybrid-data .hybrid-data
       - name: Verify frozen data identity and full coverage
         run: npm run strategy:hybrid-collect -- --verify examples/hybrid-research.plan.json examples/hybrid-collection.study.json .hybrid-data
       - name: Compare baseline, A, B and shared hybrid

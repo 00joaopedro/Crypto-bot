@@ -66,3 +66,11 @@ it('scans only closed4h, quantizes the retest and chooses the lower technical st
  for(const d of data.instruments)for(let i=1004;i<d.hours.length;i++)d.hours[i]!.high=200;
  const b=scanBreakoutV2(data,p,window).signals.filter(s=>s.entryHour===f.time+4*3600000);expect(b).toEqual(a);
 });
+it('retains the 17 USDT default and measures no-fill cash at the selected capital',()=>{
+ const f=fixture(),base=complete(replayBreakoutV2(f.data,f.signals,f.micro,p,s,p.window));
+ expect(replayBreakoutV2(f.data,f.signals,f.micro,p,s,p.window,{bankUsdt:17,lotCeilingUsdt:10})).toEqual(base);
+ const large=complete(replayBreakoutV2(f.data,f.signals,f.micro,p,s,p.window,{bankUsdt:100,lotCeilingUsdt:40}));
+ expect(large.finalEquityUsdt).toBe(100);expect(large.netReturnUsdt).toBe(0);
+ expect(large.orders[0].initialReserveUsdt).toBeCloseTo(15);
+ expect(large.blocks.every(b=>b.netReturnUsdt===0)).toBe(true);
+});

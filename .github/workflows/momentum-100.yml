@@ -1,0 +1,62 @@
+name: Momentum 100 USDT frozen study
+on:
+  pull_request:
+    paths:
+      - 'src/momentum-100-*.ts'
+      - 'src/okx-history.ts'
+      - 'tests/momentum-100.test.ts'
+      - 'examples/momentum-100.plan.json'
+      - '.github/workflows/momentum-100.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: momentum-100-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  development:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 50840013868
+          name: momentum-100-research
+          path: .momentum-100-frozen
+      - name: Verify and restore original frozen development evidence
+        run: |
+          mkdir -p .momentum-100-source
+          cp .momentum-100-frozen/.momentum-100-source/development-daily.json .momentum-100-source/development-daily.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {semanticHash} from './dist/cost-experiments.js';
+          if(semanticHash(JSON.parse(fs.readFileSync('.momentum-100-source/development-daily.json','utf8')))!=='c74f528c4a4f5396ec9b7e1ca639a7595a57cead046031b226efac7b41228000')throw Error('Frozen momentum source changed');
+          JS
+      - name: Replay archived development offline (no exchange request)
+        run: |
+          node dist/momentum-100-cli.js --replay .momentum-100-source .momentum-100-results
+          diff -u .momentum-100-frozen/.momentum-100-results/summary.json .momentum-100-results/summary.json
+          diff -u .momentum-100-frozen/.momentum-100-results/ledgers.json .momentum-100-results/ledgers.json
+      - name: Offline reproduction
+        run: |
+          node dist/momentum-100-cli.js --replay .momentum-100-source .momentum-100-reproduction
+          diff -u .momentum-100-results/summary.json .momentum-100-reproduction/summary.json
+          diff -u .momentum-100-results/ledgers.json .momentum-100-reproduction/ledgers.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: momentum-100-research
+          path: |
+            .momentum-100-source/
+            .momentum-100-results/
+          include-hidden-files: true
+          retention-days: 90
+          if-no-files-found: error

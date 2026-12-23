@@ -74,3 +74,12 @@ it('does not approve zero activity/adverse collapse or marked-only profits; two 
  const b={status:'modeled_replay_complete',closedTrades:30,profitFactorKind:'finite',profitFactor:1.5,expectancyUsdt:.01,netReturnUsdt:1,realizedPnlUsdt:1,maxDrawdownPercent:2,realizedPnlWithoutTop3Usdt:.2,blocks:[{complete:true,netReturnUsdt:.5,realizedPnlUsdt:.5},{complete:true,netReturnUsdt:.6,realizedPnlUsdt:.6},{complete:true,netReturnUsdt:-.1,realizedPnlUsdt:-.1}]};const a={...b,scenario:'maker-target-standard'},c={...b,scenario:'maker-target-adverse'};
  expect(screenSwingV2([a,c]).passed).toBe(true);expect(screenSwingV2([a,{...c,closedTrades:0}]).passed).toBe(false);expect(screenSwingV2([a,{...c,profitFactor:.99}]).passed).toBe(false);expect(screenSwingV2([c,a]).passed).toBe(false);expect(screenSwingV2([{...a,realizedPnlUsdt:-.1},c]).passed).toBe(false);expect(screenSwingV2([{...a,closedTrades:1},c]).passed).toBe(false);
 });
+it('isolates bank and absolute ceiling without changing the frozen default',()=>{
+ const f=fixture(),base=complete(replaySwingV2(f.data,f.signals,f.micro,p,s,p.window));
+ expect(replaySwingV2(f.data,f.signals,f.micro,p,s,p.window,{bankUsdt:17,lotCeilingUsdt:10})).toEqual(base);
+ const bigger=complete(replaySwingV2(f.data,f.signals,f.micro,p,s,p.window,{bankUsdt:100,lotCeilingUsdt:10}));
+ expect(bigger.orders[0].initialReserveUsdt).toBeCloseTo(10);
+ expect(bigger.blocks[0]!.netReturnUsdt).toBeCloseTo(bigger.finalEquityUsdt-100);
+ const ceiling=complete(replaySwingV2(f.data,f.signals,f.micro,p,s,p.window,{bankUsdt:100,lotCeilingUsdt:40}));
+ expect(ceiling.orders[0].initialReserveUsdt).toBeCloseTo(15);
+});

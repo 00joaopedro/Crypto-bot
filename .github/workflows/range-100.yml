@@ -1,0 +1,48 @@
+name: Complementary range 100 USDT frozen study
+on:
+  pull_request:
+    paths:
+      - 'src/range-100-*.ts'
+      - 'src/momentum-100-screen.ts'
+      - 'tests/range-100.test.ts'
+      - 'examples/range-100.plan.json'
+      - '.github/workflows/range-100.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: range-100-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: npx vitest run tests/range-100.test.ts tests/momentum-100.test.ts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 50860239653
+          name: adaptive-100-research
+          path: .range-100-frozen
+      - name: Evaluate frozen complementary hypothesis offline
+        run: |
+          node dist/range-100-cli.js .range-100-frozen/.adaptive-100-source/expanded-daily.json .range-100-frozen/.adaptive-100-results/summary.json .range-100-frozen/.adaptive-100-results/ledgers.json .range-100-results
+          node dist/range-100-cli.js .range-100-frozen/.adaptive-100-source/expanded-daily.json .range-100-frozen/.adaptive-100-results/summary.json .range-100-frozen/.adaptive-100-results/ledgers.json .range-100-reproduction
+          diff -u .range-100-results/summary.json .range-100-reproduction/summary.json
+          diff -u .range-100-results/ledgers.json .range-100-reproduction/ledgers.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: range-100-research
+          path: .range-100-results/
+          include-hidden-files: true
+          retention-days: 90
+          if-no-files-found: error

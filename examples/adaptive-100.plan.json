@@ -1,0 +1,24 @@
+{
+  "protocol": "adaptive-100-round-1-v1",
+  "baseCommit": "d055d97f28cc806487cfc5c02b24bbfad815bec7",
+  "priorSourceSha256": "b17c3a07fa8fba6e0078b725fb6c2bcc058e0c039e4dc98c88e2de8d35c7c9bf",
+  "priorLedgerSha256": "f331c587d1b568ebd830845ff37196aec514ee28abc3faf99175aaa66eea36d6",
+  "capitalPlanSha256": "ae6875062414c2684a88a4f9259ea5c85d133a7dff8ef336d2f4a090eeb7fd90",
+  "development": {"startUtc":"2022-01-01T00:00:00Z","endExclusiveUtc":"2025-07-01T00:00:00Z","warmupDays":121},
+  "reservedIndependent": {"startUtc":"2025-07-01T00:00:00Z","endExclusiveUtc":"2026-01-01T00:00:00Z"},
+  "additionalUniverse":["ADA/USDT","BCH/USDT","ETC/USDT","XLM/USDT","TRX/USDT","FIL/USDT","UNI/USDT","AAVE/USDT","NEAR/USDT","ALGO/USDT","ICP/USDT","MANA/USDT"],
+  "minimumUniverse":20,
+  "dataPolicy":"Reuse exact 10 instruments and daily history from execution 2.1. Collect additional fixed pairs only through endExclusive, including 121 warmup days. Skip only explicitly missing current Spot instrument or missing confirmed history, record reason; no substitutions, no performance-based pair exclusion; require >=20 complete instruments. Network or unknown data errors abort. Present-day universe and rules proxies not historical membership. No independent data.",
+  "variants":[
+    {"name":"original-10-two","universe":"original","slots":2,"adaptive":false,"correlation":false},
+    {"name":"expanded-two","universe":"expanded","slots":2,"adaptive":false,"correlation":false},
+    {"name":"adaptive-two-no-corr","universe":"expanded","slots":2,"adaptive":true,"correlation":false},
+    {"name":"adaptive-two","universe":"expanded","slots":2,"adaptive":true,"correlation":true},
+    {"name":"adaptive-three","universe":"expanded","slots":3,"adaptive":true,"correlation":true},
+    {"name":"adaptive-four","universe":"expanded","slots":4,"adaptive":true,"correlation":true}
+  ],
+  "rules":"Weekly Monday open using last closed UTC candle. Expanded control same 60d ranking/hysteresis as original. Adaptive regime: BTC close > SMA100 and 60d return positive plus >=60% universe with 20d & 60d positive -> risk-on (max slots); BTC close > SMA100 and 60d return positive plus >=40% breadth -> neutral (one seat); else risk-off (cash at next rebalance). Eligible 20d & 60d positive, score positive, median previous 30d close*base-volume >=1 million USDT (turnover proxy not book liquidity); rank mean volatility-normalized 20/60/120d log returns, incumbent +0.25 retention bias. Select greedily, stable universe tie, pairwise Pearson on 60 closed log returns <=0.75; undefined correlation rejects candidate when another chosen. No forced filling. Selection only at rebalance; stops unchanged, no same-day recycled slots. Use prior engine, split 1% planned risk and volatility and symbol/alt caps by maximum slots even in neutral; same aggregate 25% exposure, 15% symbol, 10% alt, equity 100 USDT, 40 ceiling not forced. No leverage.",
+  "costs":"Reuse previously frozen 0.40% taker both sides +0.10% slippage +0.15% spread, double adverse; BTC ETH SOL fee evidence historical only, other pairs assumed. Current min/lot/tick proxies. No native fills/hosting/tax; daily mark drawdown and possible stop gaps.",
+  "screen":"Unchanged screenMomentum on extended history both costs plus positive realized/marked net on prior reset 2024-01-01 to 2025-07-01. Require >=30 closes, PF>1.30 standard and >1 adverse, net and EV positive, <=10% DD, >=2/3 positive blocks, positive excluding top3, beat cash and 15 USDT BTC hold both costs. Select only passing adaptive arm, highest adverse realized net excluding top3, frozen order tie. All outcomes reported. No independent period collection or deployment even if pass. No post-result tuning.",
+  "operations":"Offline research only, no merge/deployment/private API/orders/paid AI. Initial collection via public read-only OKX using existing collector, later replay from pinned source."
+}

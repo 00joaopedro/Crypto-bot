@@ -1,0 +1,70 @@
+name: Adaptive momentum 100 USDT frozen study
+on:
+  pull_request:
+    paths:
+      - 'src/adaptive-100-*.ts'
+      - 'src/rotation-100-replay.ts'
+      - 'tests/adaptive-100.test.ts'
+      - 'examples/adaptive-100.plan.json'
+      - '.github/workflows/adaptive-100.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: adaptive-100-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: npx vitest run tests/adaptive-100.test.ts tests/rotation-100.test.ts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 50849378379
+          name: rotation-100-research
+          path: .adaptive-100-prior
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 50860239653
+          name: adaptive-100-research
+          path: .adaptive-100-frozen
+      - name: Verify and restore frozen expanded source
+        run: |
+          mkdir -p .adaptive-100-source
+          cp .adaptive-100-frozen/.adaptive-100-source/expanded-daily.json .adaptive-100-source/expanded-daily.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {semanticHash} from './dist/cost-experiments.js';
+          if(semanticHash(JSON.parse(fs.readFileSync('.adaptive-100-source/expanded-daily.json','utf8')))!=='e8ecd6336db03d86d48a4ee9b7757521e3ec229f4ad3ed6963d1139a7831b137')throw Error('Frozen expanded source changed');
+          JS
+      - name: Replay pinned source without collecting
+        run: |
+          node dist/adaptive-100-cli.js --replay .adaptive-100-prior/.rotation-100-source/extended-daily.json .adaptive-100-prior/.rotation-100-results/ledgers.json .adaptive-100-source .adaptive-100-results
+          diff -u .adaptive-100-frozen/.adaptive-100-results/summary.json .adaptive-100-results/summary.json
+          diff -u .adaptive-100-frozen/.adaptive-100-results/ledgers.json .adaptive-100-results/ledgers.json
+      - name: Verify offline replay
+        run: |
+          node dist/adaptive-100-cli.js --replay .adaptive-100-prior/.rotation-100-source/extended-daily.json .adaptive-100-prior/.rotation-100-results/ledgers.json .adaptive-100-source .adaptive-100-reproduction
+          diff -u .adaptive-100-results/summary.json .adaptive-100-reproduction/summary.json
+          diff -u .adaptive-100-results/ledgers.json .adaptive-100-reproduction/ledgers.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adaptive-100-research
+          path: |
+            .adaptive-100-source/
+            .adaptive-100-results/
+          include-hidden-files: true
+          retention-days: 90
+          if-no-files-found: error

@@ -1,0 +1,62 @@
+name: Capital 100 USDT final readiness
+on:
+  pull_request:
+    paths:
+      - 'src/capital-100-final-readiness*.ts'
+      - 'tests/capital-100-final-readiness.test.ts'
+      - '.github/workflows/capital-100-final-readiness.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: capital-100-final-readiness-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: npx vitest run tests/capital-100-final-readiness.test.ts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 50834522232
+          name: capital-100-research
+          path: .readiness-capital
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 50840013868
+          name: momentum-100-research
+          path: .readiness-momentum
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 50849378379
+          name: rotation-100-research
+          path: .readiness-rotation
+      - name: Verify frozen development evidence and close eligibility review
+        run: |
+          node dist/capital-100-final-readiness-cli.js \
+            .readiness-capital/.capital-100-results/summary.json \
+            .readiness-momentum/.momentum-100-results/summary.json \
+            .readiness-rotation/.rotation-100-results/summary.json \
+            .readiness-rotation/.rotation-100-results/ledgers.json \
+            .capital-100-final-results
+          echo "ee23c74ffc4a66b97a9357447e20acfee376ffc8bdf92158376269cdb56a26fc  .capital-100-final-results/summary.json" | sha256sum -c -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capital-100-final-readiness
+          path: .capital-100-final-results/summary.json
+          include-hidden-files: true
+          retention-days: 90
+          if-no-files-found: error
