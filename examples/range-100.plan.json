@@ -1,0 +1,14 @@
+{
+  "protocol":"range-complement-100-execution-2-v1",
+  "priorCommit":"dbeb8f6bc435fc8616baaa7dcc547dff90e83cac",
+  "sourceSha256":"e8ecd6336db03d86d48a4ee9b7757521e3ec229f4ad3ed6963d1139a7831b137",
+  "sourceReportSha256":"81bcd5a11c630ec07e55f91b44d64599a2ba8907b1d1b7196554ebf7301b8bd2",
+  "capitalPlanSha256":"ae6875062414c2684a88a4f9259ea5c85d133a7dff8ef336d2f4a090eeb7fd90",
+  "development":{"startUtc":"2022-01-01T00:00:00Z","endExclusiveUtc":"2025-07-01T00:00:00Z","warmupDays":121},
+  "reservedIndependent":{"startUtc":"2025-07-01T00:00:00Z","endExclusiveUtc":"2026-01-01T00:00:00Z"},
+  "arms":["range-control","range-complement","range-neutral"],
+  "signal":"Use only closed daily candles. Fixed box from 20 days before the two trigger candles (t-21 through t-2). Box width relative to midpoint >=8% and <=35%; 20-day close efficiency <=0.30; asset 60d return at t >=-10%, turnover median of last 30 days >=1M USDT. On t-1 low touches lower 20% of box and close stays inside box; on t close>open and close>prior close, close at or above lower 25% and strictly below midpoint; no low below box on t. Fixed stop below box low by 0.25*ATR14 at t; target fixed box midpoint. Enter next daily open only if inside stop/target, modeled rounded stop distance 2%-20%, net reward/risk >=1.5 including fees, spread, slippage, rounding/dust. Rank candidates by net planned reward/risk, frozen universe tie. No reentry on exit day.",
+  "regimes":"Same expanded adaptive regime classification. Range-control uses asset-level rules in any regime; range-complement excludes risk-on, BTC 20d return >=-5% and market positive-return breadth >=25%; range-neutral requires neutral regime plus same BTC guard. Exit on following open when market gate fails (except control), or asset previous close below original box low, or ten completed holding days; stop gap takes priority. Intraday stop before target when ambiguous, gap target exits at target not improved open, taker friction on every leg. No future-bar confirmation.",
+  "risk":"Two slots maximum. Prior 100 USDT bank, 1% aggregate planned stop risk, 0.5% per slot; existing exposure caps split as adaptive two-slot, same volume budget; no forced lot; no leverage. Daily mark on liquidation; permanent halt after prior marked equity DD >=10%. No forced end exit; realized and marked both reported. No correlation filter in this complementary experiment; cap shares risk, not guaranteed loss.",
+  "screen":"Unchanged screenMomentum for both costs, same 15-USDT BTC benchmark, plus prior reset positive realized and marked both costs. Only complement/neutral can qualify; control descriptive. Compare daily regime PnL and correlation to frozen adaptive-two daily PnL descriptively, no combination, no holdout. No new data collection or trading. Refuse tuning after results; report all alternatives."
+}

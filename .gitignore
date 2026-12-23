@@ -72,3 +72,6 @@ coverage/
 .adaptive-100-source/
 .adaptive-100-results/
 .adaptive-100-reproduction/
+
+.range-100-results/
+.range-100-reproduction/

@@ -1,5 +1,5 @@
 import type {replayDaily,benchmark} from './momentum-100-replay.js';
-type Run=ReturnType<typeof replayDaily>;
+type Run=Pick<ReturnType<typeof replayDaily>,'scenario'|'closedTrades'|'profitFactorKind'|'profitFactor'|'netReturnUsdt'|'realizedPnlUsdt'|'expectancyUsdt'|'blocks'|'maxDrawdownPercent'|'realizedPnlWithoutTop3Usdt'>;
 export function screenMomentum(runs:Run[],references:ReturnType<typeof benchmark>[]){
  const checks=runs.map((r,i)=>({
   scenario:r.scenario,sample:r.closedTrades>=30,
